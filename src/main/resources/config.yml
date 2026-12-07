@@ -1,0 +1,24 @@
+# SteelFront Expansion defaults
+starting-balance: 1000
+territory:
+  enabled: true
+  claim-cost: 0
+  max-claims-per-faction: 200
+war:
+  enabled: true
+  declaration-cooldown-seconds: 300
+research:
+  enabled: true
+  cost: 250
+  technologies: [infantry, logistics, industry, armor, aviation, communications]
+economy:
+  currency: SF
+  factory-costs:
+    ammo: 20
+    steel: 40
+    fuel: 35
+weapons:
+  rifle: {magazine: 25, damage: 8, cooldown-ms: 240}
+  pistol: {magazine: 12, damage: 5, cooldown-ms: 360}
+  smg: {magazine: 30, damage: 4, cooldown-ms: 110}
+  shotgun: {magazine: 8, damage: 10, cooldown-ms: 240}

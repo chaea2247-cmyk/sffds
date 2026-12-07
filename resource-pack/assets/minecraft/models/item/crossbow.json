@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/crossbow",
+  "textures": { "layer0": "minecraft:item/crossbow" },
+  "overrides": [
+    { "predicate": { "custom_model_data": 1001 }, "model": "steelfront:item/sf_rifle" }
+  ]
+}

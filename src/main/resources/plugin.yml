@@ -1,12 +1,15 @@
 name: SteelFrontExpansion
-version: 0.1.0
+version: 0.2.0
 main: kr.chaea.steelfront.SteelFrontExpansion
 api-version: '1.21'
 author: chaea2247-cmyk
-description: STEEL FRONT inspired nation-war server expansion with custom starter weapons.
+description: Private STEEL FRONT-inspired nation server plugin with weapons, factions, economy and industry.
 commands:
+  sf:
+    description: SteelFront command hub
+    usage: /sf
   sfweapon:
-    description: Give a SteelFront custom weapon.
+    description: Legacy SteelFront weapon command
     usage: /sfweapon <rifle|pistol|smg>
     permission: steelfront.admin
 permissions:

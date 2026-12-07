@@ -1,80 +1,20 @@
 package kr.chaea.steelfront;
-
-import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Sound;
-import org.bukkit.entity.Arrow;
-import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.block.Action;
-import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.util.Vector;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
-public final class SteelFrontExpansion extends JavaPlugin implements Listener {
-    private NamespacedKey weaponKey;
-    private final Map<UUID, Long> cooldowns = new HashMap<>();
-
-    @Override public void onEnable() {
-        weaponKey = new NamespacedKey(this, "weapon_id");
-        getServer().getPluginManager().registerEvents(this, this);
-        getLogger().info("SteelFrontExpansion enabled - Paper 1.21.4");
-    }
-
-    @Override public void onDisable() { cooldowns.clear(); }
-
-    @EventHandler public void onWeaponUse(PlayerInteractEvent event) {
-        Action action = event.getAction();
-        if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
-        ItemStack item = event.getItem();
-        if (item == null || !item.hasItemMeta()) return;
-        String id = item.getItemMeta().getPersistentDataContainer().get(weaponKey, PersistentDataType.STRING);
-        if (id == null) return;
-        event.setCancelled(true);
-        Player player = event.getPlayer();
-        long now = System.currentTimeMillis();
-        long last = cooldowns.getOrDefault(player.getUniqueId(), 0L);
-        long delay = id.equals("smg") ? 140L : id.equals("pistol") ? 380L : 260L;
-        if (now - last < delay) return;
-        cooldowns.put(player.getUniqueId(), now);
-        Arrow shot = player.launchProjectile(Arrow.class);
-        shot.setVelocity(player.getEyeLocation().getDirection().multiply(id.equals("rifle") ? 4.2 : 3.2));
-        shot.setDamage(id.equals("rifle") ? 8.0 : id.equals("pistol") ? 5.0 : 4.0);
-        shot.setCritical(false);
-        shot.setPickupStatus(Arrow.PickupStatus.DISALLOWED);
-        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_BLAST, 0.45f, id.equals("smg") ? 1.6f : 0.85f);
-        player.getWorld().playSound(player.getLocation(), Sound.ITEM_CROSSBOW_SHOOT, 0.7f, 0.7f);
-    }
-
-    public ItemStack createWeapon(String id) {
-        Material material = id.equals("pistol") ? Material.IRON_HOE : id.equals("smg") ? Material.STONE_HOE : Material.CROSSBOW;
-        String title = id.equals("pistol") ? "§7M1911 권총" : id.equals("smg") ? "§fMP-18 기관단총" : "§6SF-01 돌격소총";
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(title);
-        meta.setCustomModelData(id.equals("pistol") ? 1002 : id.equals("smg") ? 1003 : 1001);
-        meta.getPersistentDataContainer().set(weaponKey, PersistentDataType.STRING, id);
-        meta.setLore(java.util.List.of("§8STEEL FRONT 커스텀 장비", "§7우클릭: 발사", "§7탄약/재장전 시스템은 후속 업데이트 예정"));
-        item.setItemMeta(meta);
-        return item;
-    }
-
-    @Override public boolean onCommand(org.bukkit.command.CommandSender sender, org.bukkit.command.Command command, String label, String[] args) {
-        if (!(sender instanceof Player player)) { sender.sendMessage("Players only."); return true; }
-        if (!player.hasPermission("steelfront.admin")) { player.sendMessage("§c권한이 없습니다."); return true; }
-        if (args.length != 1 || !java.util.List.of("rifle", "pistol", "smg").contains(args[0].toLowerCase())) {
-            player.sendMessage("§e사용법: /sfweapon <rifle|pistol|smg>"); return true;
-        }
-        player.getInventory().addItem(createWeapon(args[0].toLowerCase()));
-        player.sendMessage("§a커스텀 무기를 지급했습니다.");
-        return true;
-    }
+import org.bukkit.*;import org.bukkit.command.*;import org.bukkit.entity.*;import org.bukkit.event.*;import org.bukkit.event.block.Action;import org.bukkit.event.player.PlayerInteractEvent;import org.bukkit.inventory.*;import org.bukkit.inventory.meta.ItemMeta;import org.bukkit.persistence.PersistentDataType;import org.bukkit.plugin.java.JavaPlugin;import java.util.*;import java.util.concurrent.ConcurrentHashMap;
+public final class SteelFrontExpansion extends JavaPlugin implements Listener{
+ private NamespacedKey weaponKey;private final Map<UUID,Long> cooldowns=new ConcurrentHashMap<>();private final Map<UUID,Integer> mags=new ConcurrentHashMap<>();private final Map<UUID,String> factions=new HashMap<>();private final Map<String,Set<UUID>> members=new HashMap<>();private final Map<UUID,Double> money=new HashMap<>();private final Map<String,Integer> stock=new HashMap<>();
+ public void onEnable(){weaponKey=new NamespacedKey(this,"weapon");load();getServer().getPluginManager().registerEvents(this,this);}public void onDisable(){save();}
+ @EventHandler public void fire(PlayerInteractEvent e){if(e.getAction()!=Action.RIGHT_CLICK_AIR&&e.getAction()!=Action.RIGHT_CLICK_BLOCK)return;ItemStack i=e.getItem();if(i==null||!i.hasItemMeta())return;String id=i.getItemMeta().getPersistentDataContainer().get(weaponKey,PersistentDataType.STRING);if(id==null)return;e.setCancelled(true);Player p=e.getPlayer();long delay=id.equals("smg")?110:id.equals("pistol")?360:240,now=System.currentTimeMillis();if(now-cooldowns.getOrDefault(p.getUniqueId(),0L)<delay)return;int ammo=mags.getOrDefault(p.getUniqueId(),size(id));if(ammo<1){p.sendMessage("§c탄창이 비었습니다. /sf reload");return;}mags.put(p.getUniqueId(),ammo-1);cooldowns.put(p.getUniqueId(),now);Arrow ar=p.launchProjectile(Arrow.class);ar.setVelocity(p.getEyeLocation().getDirection().multiply(4));ar.setDamage(id.equals("rifle")?8:id.equals("pistol")?5:id.equals("shotgun")?10:4);ar.setPickupStatus(Arrow.PickupStatus.DISALLOWED);p.getWorld().playSound(p.getLocation(),Sound.ITEM_CROSSBOW_SHOOT,1,id.equals("smg")?1.5f:0.8f);}
+ int size(String id){return id.equals("smg")?30:id.equals("pistol")?12:id.equals("shotgun")?8:25;}
+ ItemStack weapon(String id){Material mat=id.equals("pistol")?Material.IRON_HOE:id.equals("smg")?Material.STONE_HOE:id.equals("shotgun")?Material.WOODEN_HOE:Material.CROSSBOW;ItemStack i=new ItemStack(mat);ItemMeta m=i.getItemMeta();m.setDisplayName(id.equals("pistol")?"§7M1911 권총":id.equals("smg")?"§fMP-18 기관단총":id.equals("shotgun")?"§6SF-12 산탄총":"§6SF-01 돌격소총");m.setCustomModelData(id.equals("pistol")?1002:id.equals("smg")?1003:id.equals("shotgun")?1004:1001);m.getPersistentDataContainer().set(weaponKey,PersistentDataType.STRING,id);m.setLore(List.of("§8STEEL FRONT 장비","§7우클릭 발사","§7탄창 "+size(id)+"발","§7/sf reload"));i.setItemMeta(m);return i;}
+ @Override public boolean onCommand(CommandSender s,Command c,String l,String[] a){if(!(s instanceof Player p)){s.sendMessage("플레이어 전용 명령");return true;}if(a.length==0){p.sendMessage("§6/sf weapon|reload|faction|balance|pay|factory|vehicle|supply");return true;}String x=a[0].toLowerCase();UUID u=p.getUniqueId();
+ if(x.equals("weapon")){if(!p.isOp()){p.sendMessage("권한 없음");return true;}if(a.length<2||!List.of("rifle","pistol","smg","shotgun").contains(a[1])){p.sendMessage("/sf weapon rifle|pistol|smg|shotgun");return true;}p.getInventory().addItem(weapon(a[1]));return true;}
+ if(x.equals("reload")){ItemStack i=p.getInventory().getItemInMainHand();if(!i.hasItemMeta()){p.sendMessage("무기를 들어주세요");return true;}String id=i.getItemMeta().getPersistentDataContainer().get(weaponKey,PersistentDataType.STRING);if(id==null){p.sendMessage("SteelFront 무기가 아닙니다");return true;}mags.put(u,size(id));p.playSound(p.getLocation(),Sound.ITEM_CROSSBOW_LOADING_START,1,1);p.sendMessage("§a재장전 완료");return true;}
+ if(x.equals("balance")){p.sendMessage("§6잔액: "+bal(u)+" SF");return true;}
+ if(x.equals("pay")){if(a.length<3){p.sendMessage("/sf pay 플레이어 금액");return true;}Player t=Bukkit.getPlayerExact(a[1]);double n=num(a[2]);if(t==null||n<=0||bal(u)<n){p.sendMessage("대상/금액/잔액 확인");return true;}money.put(u,bal(u)-n);money.put(t.getUniqueId(),bal(t.getUniqueId())+n);p.sendMessage("송금 완료");t.sendMessage(p.getName()+"에게 "+n+" SF 받음");save();return true;}
+ if(x.equals("faction")){if(a.length<2){p.sendMessage("/sf faction create|join|leave|info 이름");return true;}String op=a[1];if(op.equals("create")&&a.length>2&&!factions.containsKey(u)&&!members.containsKey(a[2])){factions.put(u,a[2]);members.put(a[2],new HashSet<>(Set.of(u)));p.sendMessage("진영 생성 "+a[2]);}else if(op.equals("join")&&a.length>2&&members.containsKey(a[2])&&!factions.containsKey(u)){factions.put(u,a[2]);members.get(a[2]).add(u);p.sendMessage("진영 가입");}else if(op.equals("leave")){String n=factions.remove(u);if(n!=null)members.get(n).remove(u);p.sendMessage("진영 탈퇴");}else if(op.equals("info")){String n=factions.get(u);p.sendMessage("소속: "+(n==null?"없음":n)+" / 인원 "+(n==null?0:members.get(n).size()));}else p.sendMessage("명령 또는 진영 이름 확인");save();return true;}
+ if(x.equals("factory")){if(a.length<2){p.sendMessage("/sf factory status|produce ammo|steel|fuel");return true;}if(a[1].equals("status")){p.sendMessage("공장 재고: "+stock);return true;}if(a[1].equals("produce")&&a.length>2&&List.of("ammo","steel","fuel").contains(a[2])){int cost=a[2].equals("ammo")?20:a[2].equals("steel")?40:35;if(bal(u)<cost){p.sendMessage("자금 부족");return true;}money.put(u,bal(u)-cost);stock.merge(p.getName()+":"+a[2],1,Integer::sum);p.sendMessage("생산 완료: "+a[2]);save();return true;}p.sendMessage("생산품 ammo/steel/fuel");return true;}
+ if(x.equals("vehicle")||x.equals("supply")){if(!p.isOp()){p.sendMessage("권한 없음");return true;}if(a.length<2){p.sendMessage("/sf vehicle tank|truck 또는 supply medkit|ammo|radio|engineer");return true;}Material mat=x.equals("vehicle")?Material.MINECART:a[1].equals("medkit")?Material.PAPER:a[1].equals("ammo")?Material.FIREWORK_STAR:a[1].equals("radio")?Material.COMPASS:Material.IRON_BLOCK;ItemStack it=new ItemStack(mat);ItemMeta m=it.getItemMeta();m.setDisplayName("§bSF "+a[1]+" 보급/배치 아이템");m.setLore(List.of("§8프로토타입 아이템","§7향후 효과/차량 시스템 확장"));it.setItemMeta(m);p.getInventory().addItem(it);p.sendMessage("아이템 지급");return true;}p.sendMessage("/sf weapon|reload|faction|balance|pay|factory|vehicle|supply");return true;}
+ double bal(UUID u){return money.getOrDefault(u,1000.0);}double num(String s){try{return Double.parseDouble(s);}catch(Exception e){return -1;}}
+ void load(){if(getConfig().getConfigurationSection("money")!=null)for(String k:getConfig().getConfigurationSection("money").getKeys(false))try{money.put(UUID.fromString(k),getConfig().getDouble("money."+k));}catch(Exception ignored){}if(getConfig().getConfigurationSection("factions")!=null)for(String k:getConfig().getConfigurationSection("factions").getKeys(false))try{UUID u=UUID.fromString(k);String n=getConfig().getString("factions."+k);factions.put(u,n);members.computeIfAbsent(n,z->new HashSet<>()).add(u);}catch(Exception ignored){}if(getConfig().getConfigurationSection("stock")!=null)for(String k:getConfig().getConfigurationSection("stock").getKeys(false))stock.put(k,getConfig().getInt("stock."+k));}
+ void save(){getConfig().set("money",null);money.forEach((u,v)->getConfig().set("money."+u,v));getConfig().set("factions",null);factions.forEach((u,n)->getConfig().set("factions."+u,n));getConfig().set("stock",null);stock.forEach((k,v)->getConfig().set("stock."+k,v));saveConfig();}
 }

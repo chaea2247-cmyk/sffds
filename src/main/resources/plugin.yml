@@ -1,0 +1,14 @@
+name: SteelFrontExpansion
+version: 0.1.0
+main: kr.chaea.steelfront.SteelFrontExpansion
+api-version: '1.21'
+author: chaea2247-cmyk
+description: STEEL FRONT inspired nation-war server expansion with custom starter weapons.
+commands:
+  sfweapon:
+    description: Give a SteelFront custom weapon.
+    usage: /sfweapon <rifle|pistol|smg>
+    permission: steelfront.admin
+permissions:
+  steelfront.admin:
+    default: op
